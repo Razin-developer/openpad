@@ -14,7 +14,7 @@
 ## Quick start
 
 1. **PC (Windows):** install [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases) once and reboot.
-2. Download `openpad-server.exe` and the APK from [Releases](../../releases) (or build them below).
+2. Download `openpad-server.exe` and `openpad.apk` from [Releases](https://github.com/Razin-developer/openpad/releases/latest) (or build them below). Full walkthrough: [docs/SETUP.md](docs/SETUP.md).
 3. Run `openpad-server.exe`. Allow it through the Windows firewall (private network). It prints a QR code.
 4. Install the APK on your phone (same Wi-Fi as the PC). Tap **Scan QR**, or pick your PC from the list.
 5. Open `joy.cpl` (Game Controllers) on the PC to see your phone as an Xbox 360 controller.

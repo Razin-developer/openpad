@@ -6,3 +6,4 @@ android/local.properties
 .idea/
 *.iml
 .claude/
+release-assets/
