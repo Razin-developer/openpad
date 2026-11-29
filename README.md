@@ -17,7 +17,7 @@
 | **Analog triggers** | Touch near the top of LT/RT for a light pull, slide down for a hard pull |
 | **Tilt steering** | Turn the phone like a wheel to steer (left stick X). Range and direction adjustable |
 | **Rumble** | Game vibration comes back to the phone (Xbox pad). Haptic ticks and click sounds on press |
-| **Layouts** | Built-in **Xbox**, **PS5** and **Symmetric** layouts. Drag, resize and hide any control and save your own named layouts, per phone |
+| **Layouts** | Built-in **Xbox**, **PS5** and **Symmetric** layouts. Drag, resize and hide any control and save your own named layouts, per phone. Settings has a global **Small / Normal / Big** size and a fine slider |
 | **Easy pairing** | QR code, auto-discovery, or type the address. No internet, accounts or cloud needed |
 | **Server window** | `openpad-gui.exe` shows the QR code, address and live player list (ping, pad type) |
 

@@ -106,8 +106,9 @@ fun parseHost(s: String): Pair<String, Int> {
 @Composable
 fun PlayScreen(layout: Layout, conn: Conn, engine: PadEngine, prefs: Prefs, layouts: List<Layout>, onPick: (String) -> Unit, onEdit: () -> Unit, onSettings: () -> Unit, onDisconnect: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
+    val scaled = layout.copy(els = layout.els.map { it.copy(size = it.size * prefs.scale) })
     Box(Modifier.fillMaxSize()) {
-        PadCanvas(layout, prefs, engine)
+        PadCanvas(scaled, prefs, engine)
         val up = conn as? Conn.Up
         Box(Modifier.align(Alignment.TopCenter).padding(top = 8.dp)) {
             Surface(Modifier.clickable { menu = true }, color = C.surface.copy(.9f), shape = RoundedCornerShape(50), border = BorderStroke(1.dp, if (up?.stale == true) C.danger else C.rim)) {
@@ -152,25 +153,40 @@ fun EditorScreen(start: Layout, prefs: Prefs, onDone: (saved: Layout?) -> Unit) 
                 sel = els.minByOrNull { hypot(p.x - it.x * size.width, p.y - it.y * size.height) / (it.size * size.height) }?.id
             }
         }) { PadCanvas(Layout(name, els, style = start.style), prefs, null, selected = sel ?: "") }
-        val right = (cur?.x ?: 0f) < .5f
+        // Slim bar at the top centre: name and Save/Cancel. It never covers the controls you are editing.
         Surface(
-            Modifier.align(if (right) Alignment.CenterEnd else Alignment.CenterStart).padding(16.dp).width(290.dp).safeDrawingPadding(),
-            color = C.surface.copy(.96f), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, C.rim),
+            Modifier.align(Alignment.TopCenter).padding(top = 6.dp).widthIn(max = 400.dp).safeDrawingPadding(),
+            color = C.surface.copy(.96f), shape = RoundedCornerShape(16.dp), border = BorderStroke(1.dp, C.rim),
         ) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it.take(24) }, singleLine = true, label = { Text("Layout name") }, shape = RoundedCornerShape(12.dp))
-                if (cur == null) Text("Drag controls to move them. Tap one to resize or hide it.", color = C.muted, fontSize = 13.sp)
-                else {
-                    Text("${cur.id}  ·  size", color = C.muted, fontSize = 12.sp, fontFamily = Mono)
+            Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(name, { name = it.take(24) }, Modifier.weight(1f), singleLine = true, placeholder = { Text("Layout name") }, shape = RoundedCornerShape(12.dp))
+                OutlinedButton({ els = (Layout.BUILTIN.firstOrNull { it.name == start.name } ?: Layout.XBOX).els; sel = null }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Reset", fontSize = 13.sp) }
+                OutlinedButton({ onDone(null) }, contentPadding = PaddingValues(horizontal = 10.dp)) { Text("Cancel", fontSize = 13.sp) }
+                Button({ onDone(Layout(style = start.style, name = name.trim().ifBlank { "My layout" }.let { n -> if (Layout.BUILTIN.any { it.name == n }) "$n copy" else n }, els = els)) }, contentPadding = PaddingValues(horizontal = 12.dp)) { Text("Save", fontSize = 13.sp) }
+            }
+        }
+        if (cur == null) {
+            Text("Drag a control to move it. Tap one to change its size.", Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp), color = C.muted, fontSize = 13.sp)
+        } else {
+            // Size card goes on the opposite side of the screen from the selected control, so it never hides it.
+            Surface(
+                Modifier.align(if (cur.x < .5f) Alignment.CenterEnd else Alignment.CenterStart).padding(16.dp).width(250.dp).safeDrawingPadding(),
+                color = C.surface.copy(.96f), shape = RoundedCornerShape(18.dp), border = BorderStroke(1.dp, C.rim),
+            ) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(cur.id, Modifier.weight(1f), color = C.accent, fontFamily = Mono, fontWeight = FontWeight.Bold)
+                        Text("size %.0f%%".format(cur.size * 100 / 0.3f), color = C.muted, fontSize = 12.sp, fontFamily = Mono)
+                    }
                     Slider(cur.size, { v -> edit { it.copy(size = v) } }, valueRange = .06f..0.6f)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton({ edit { it.copy(size = (it.size * .88f).coerceAtLeast(.06f)) } }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Smaller", fontSize = 13.sp) }
+                        OutlinedButton({ edit { it.copy(size = (it.size * 1.14f).coerceAtMost(.6f)) } }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Bigger", fontSize = 13.sp) }
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Show", Modifier.weight(1f)); Switch(cur.visible, { v -> edit { it.copy(visible = v) } })
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton({ els = (Layout.BUILTIN.firstOrNull { it.name == start.name } ?: Layout.XBOX).els; sel = null }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Reset", fontSize = 13.sp) }
-                    OutlinedButton({ onDone(null) }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Cancel", fontSize = 13.sp) }
-                    Button({ onDone(Layout(style = start.style, name = name.trim().ifBlank { "My layout" }.let { n -> if (Layout.BUILTIN.any { it.name == n }) "$n copy" else n }, els = els)) }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Save", fontSize = 13.sp) }
+                    Button({ sel = null }, Modifier.fillMaxWidth(), contentPadding = PaddingValues(4.dp)) { Text("Done", fontSize = 13.sp) }
                 }
             }
         }
@@ -211,6 +227,7 @@ fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     var analog by remember { mutableStateOf(prefs.analogTriggers) }; var gyro by remember { mutableStateOf(prefs.gyro) }
     var gyroInv by remember { mutableStateOf(prefs.gyroInvert) }
     var padType by remember { mutableIntStateOf(prefs.padType) }; var gr by remember { mutableFloatStateOf(prefs.gyroRange) }
+    var scale by remember { mutableFloatStateOf(prefs.scale) }
     var dz by remember { mutableFloatStateOf(prefs.deadzone) }; var curve by remember { mutableFloatStateOf(prefs.curve) }; var op by remember { mutableFloatStateOf(prefs.opacity) }
     @Composable fun sw(t: String, d: String, v: Boolean, f: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(t, fontWeight = FontWeight.SemiBold); Text(d, color = C.muted, fontSize = 12.sp) }; Switch(v, f)
@@ -235,6 +252,14 @@ fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 }
             }
             Column(Modifier.weight(1f)) {
+                Text("Control size", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Small" to .8f, "Normal" to 1f, "Big" to 1.2f).forEach { (t, v) ->
+                        if (kotlin.math.abs(scale - v) < .01f) Button({ }, shape = RoundedCornerShape(12.dp)) { Text(t) }
+                        else OutlinedButton({ scale = v; prefs.scale = v }, shape = RoundedCornerShape(12.dp)) { Text(t) }
+                    }
+                }
+                sl("Size scale", scale, 0.6f..1.5f) { scale = it; prefs.scale = it }
                 sw("Analog triggers", "Touch the top of LT/RT lightly, slide down to pull harder", analog) { analog = it; prefs.analogTriggers = it }
                 sw("Tilt steering", "Turn the phone like a wheel (steers left stick X)", gyro) { gyro = it; prefs.gyro = it }
                 if (gyro) {

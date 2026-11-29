@@ -87,6 +87,8 @@ class Prefs(ctx: Context) {
     var gyroRange get() = p.getFloat("gyroRange", 40f); set(v) = p.edit().putFloat("gyroRange", v).apply()
     var gyroInvert get() = p.getBoolean("gyroInv", false); set(v) = p.edit().putBoolean("gyroInv", v).apply()
     var padType get() = p.getInt("padType", 0); set(v) = p.edit().putInt("padType", v).apply()
+    /** Global size of every control on the pad (1 = as designed in the layout). */
+    var scale get() = p.getFloat("scale", 1f); set(v) = p.edit().putFloat("scale", v).apply()
     var floating get() = p.getBoolean("floating", false); set(v) = p.edit().putBoolean("floating", v).apply()
     var deadzone get() = p.getFloat("dz", .12f); set(v) = p.edit().putFloat("dz", v).apply()
     /** 1 = linear; >1 = softer near centre (finer aim). */
