@@ -18,7 +18,10 @@ pub const DEFAULT_PORT: u16 = 26760;
 pub const MAX_PLAYERS: usize = 4;
 pub const MAX_NAME: usize = 32;
 /// Largest packet we ever send or accept.
-pub const MAX_PACKET: usize = 128;
+pub const MAX_PACKET: usize = 1024;
+/// Audio is 48 kHz, 16-bit, stereo, sent in 5 ms chunks (240 frames = 960 bytes).
+pub const AUDIO_RATE: u32 = 48_000;
+pub const AUDIO_CHUNK_BYTES: usize = 960;
 
 /// Button bits. These deliberately match the XInput `wButtons` layout.
 pub mod buttons {
@@ -51,6 +54,8 @@ pub enum Kind {
     Bye = 7,
     Discover = 8,
     Announce = 9,
+    AudioReq = 10,
+    Audio = 11,
 }
 
 impl Kind {
@@ -65,6 +70,8 @@ impl Kind {
             7 => Kind::Bye,
             8 => Kind::Discover,
             9 => Kind::Announce,
+            10 => Kind::AudioReq,
+            11 => Kind::Audio,
             _ => return None,
         })
     }
@@ -92,6 +99,15 @@ impl JoinStatus {
     }
 }
 
+/// Which virtual pad the phone wants.
+#[repr(u8)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum PadKind {
+    #[default]
+    Xbox360 = 0,
+    DualShock4 = 1,
+}
+
 /// Complete controller state. Sticks are -32768..=32767, +Y is up.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct State {
@@ -108,7 +124,7 @@ pub struct State {
 pub enum Packet {
     /// phone -> server. `client_id` is a random id persisted on the phone so
     /// a reconnect gets the same slot back. `pin` is 0 when none is used.
-    Hello { client_id: u32, pin: u32, name: String },
+    Hello { client_id: u32, pin: u32, name: String, pad: PadKind },
     /// server -> phone.
     Welcome { status: JoinStatus, slot: u8, session: u32, server_name: String },
     /// phone -> server.
@@ -121,6 +137,10 @@ pub enum Packet {
     Pong { timestamp: u32 },
     Bye { session: u32 },
     /// phone -> broadcast.
+    /// phone -> server: start or stop streaming PC audio to this phone.
+    AudioReq { session: u32, enable: bool },
+    /// server -> phone: `AUDIO_CHUNK_BYTES` of 48 kHz s16le stereo.
+    Audio { seq: u16, data: Vec<u8> },
     Discover,
     /// server -> phone, reply to Discover.
     Announce { port: u16, players: u8, max_players: u8, pin_required: bool, server_name: String },
@@ -195,6 +215,8 @@ impl Packet {
             Packet::Bye { .. } => Kind::Bye,
             Packet::Discover => Kind::Discover,
             Packet::Announce { .. } => Kind::Announce,
+            Packet::AudioReq { .. } => Kind::AudioReq,
+            Packet::Audio { .. } => Kind::Audio,
         }
     }
 
@@ -204,10 +226,11 @@ impl Packet {
         o.push(VERSION);
         o.push(self.kind() as u8);
         match self {
-            Packet::Hello { client_id, pin, name } => {
+            Packet::Hello { client_id, pin, name, pad } => {
                 o.extend_from_slice(&client_id.to_le_bytes());
                 o.extend_from_slice(&pin.to_le_bytes());
                 put_string(&mut o, name);
+                o.push(*pad as u8);
             }
             Packet::Welcome { status, slot, session, server_name } => {
                 o.push(*status as u8);
@@ -237,6 +260,14 @@ impl Packet {
             }
             Packet::Pong { timestamp } => o.extend_from_slice(&timestamp.to_le_bytes()),
             Packet::Bye { session } => o.extend_from_slice(&session.to_le_bytes()),
+            Packet::AudioReq { session, enable } => {
+                o.extend_from_slice(&session.to_le_bytes());
+                o.push(*enable as u8);
+            }
+            Packet::Audio { seq, data } => {
+                o.extend_from_slice(&seq.to_le_bytes());
+                o.extend_from_slice(data);
+            }
             Packet::Discover => {}
             Packet::Announce { port, players, max_players, pin_required, server_name } => {
                 o.extend_from_slice(&port.to_le_bytes());
@@ -262,7 +293,13 @@ impl Packet {
             return Err(DecodeError::BadVersion(ver));
         }
         Ok(match kind {
-            Kind::Hello => Packet::Hello { client_id: r.u32()?, pin: r.u32()?, name: r.string()? },
+            Kind::Hello => Packet::Hello {
+                client_id: r.u32()?,
+                pin: r.u32()?,
+                name: r.string()?,
+                // Optional trailing byte; older clients omit it.
+                pad: if r.i < r.b.len() && r.u8()? == 1 { PadKind::DualShock4 } else { PadKind::Xbox360 },
+            },
             Kind::Welcome => Packet::Welcome {
                 status: JoinStatus::from_u8(r.u8()?),
                 slot: r.u8()?,
@@ -286,6 +323,8 @@ impl Packet {
             Kind::Ping => Packet::Ping { session: r.u32()?, timestamp: r.u32()?, rtt_ms: r.u16()? },
             Kind::Pong => Packet::Pong { timestamp: r.u32()? },
             Kind::Bye => Packet::Bye { session: r.u32()? },
+            Kind::AudioReq => Packet::AudioReq { session: r.u32()?, enable: r.u8()? != 0 },
+            Kind::Audio => Packet::Audio { seq: r.u16()?, data: r.b[r.i..].to_vec() },
             Kind::Discover => Packet::Discover,
             Kind::Announce => Packet::Announce {
                 port: r.u16()?,
@@ -315,7 +354,9 @@ mod tests {
 
     #[test]
     fn roundtrips() {
-        roundtrip(Packet::Hello { client_id: 7, pin: 1234, name: "Pixel 8".into() });
+        roundtrip(Packet::Hello { client_id: 7, pin: 1234, name: "Pixel 8".into(), pad: PadKind::DualShock4 });
+        roundtrip(Packet::AudioReq { session: 3, enable: true });
+        roundtrip(Packet::Audio { seq: 9, data: vec![1; AUDIO_CHUNK_BYTES] });
         roundtrip(Packet::Welcome {
             status: JoinStatus::Ok,
             slot: 2,
@@ -348,6 +389,13 @@ mod tests {
     }
 
     #[test]
+    fn hello_without_pad_byte_is_xbox() {
+        let mut b = Packet::Hello { client_id: 1, pin: 0, name: "x".into(), pad: PadKind::DualShock4 }.encode();
+        b.pop();
+        assert!(matches!(Packet::decode(&b), Ok(Packet::Hello { pad: PadKind::Xbox360, .. })));
+    }
+
+    #[test]
     fn rejects_garbage() {
         assert_eq!(Packet::decode(b""), Err(DecodeError::TooShort));
         assert_eq!(Packet::decode(b"XX\x01\x03"), Err(DecodeError::BadMagic));
@@ -359,7 +407,7 @@ mod tests {
     #[test]
     fn long_names_are_truncated_on_char_boundary() {
         let name = "é".repeat(40);
-        let bytes = Packet::Hello { client_id: 1, pin: 0, name }.encode();
+        let bytes = Packet::Hello { client_id: 1, pin: 0, name, pad: PadKind::Xbox360 }.encode();
         match Packet::decode(&bytes).unwrap() {
             Packet::Hello { name, .. } => assert!(name.len() <= MAX_NAME),
             _ => unreachable!(),

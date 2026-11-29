@@ -48,6 +48,9 @@ class PadEngine(private val prefs: Prefs, private val fb: Feedback, private val 
     val locked = mutableStateMapOf<String, Boolean>()
     val stick = mutableStateMapOf<String, Offset>()
     val origin = mutableStateMapOf<String, Offset>()
+    val trig = mutableStateMapOf<String, Float>()
+    /** Tilt steering, -1..1, added to the left stick X. */
+    @Volatile var steer = 0f
     var dpad by mutableIntStateOf(0)
     private val owner = HashMap<Long, String>()
     private val lastDown = HashMap<String, Long>()
@@ -96,6 +99,13 @@ class PadEngine(private val prefs: Prefs, private val fb: Feedback, private val 
             }
             else -> { held[e.id] = true; fb.press() }
         }
+        if (e.kind == Kind.TRIGGER) trigger(e, p)
+    }
+
+    /** Analog triggers: a touch near the top is light, sliding down pulls harder. */
+    private fun trigger(e: El, p: Offset) {
+        val s = e.size * h
+        trig[e.id] = if (prefs.analogTriggers) ((p.y - (e.y * h - s * .4f)) / (s * .8f)).coerceIn(.08f, 1f) else 1f
     }
 
     private fun end(id: String) {
@@ -103,7 +113,7 @@ class PadEngine(private val prefs: Prefs, private val fb: Feedback, private val 
         when (e.kind) {
             Kind.STICK -> stick[id] = Offset.Zero
             Kind.DPAD -> { dpad = 0; held[id] = false }
-            else -> { if (held[id] == true) fb.release(); held[id] = false }
+            else -> { if (held[id] == true) fb.release(); held[id] = false; trig[id] = 0f }
         }
     }
 
@@ -121,6 +131,7 @@ class PadEngine(private val prefs: Prefs, private val fb: Feedback, private val 
                     (if (v.x > .38f) Btn.RIGHT else 0) or (if (v.x < -.38f) Btn.LEFT else 0) or
                     (if (v.y > .38f) Btn.DOWN else 0) or (if (v.y < -.38f) Btn.UP else 0)
             }
+            Kind.TRIGGER -> trigger(e, p)
             else -> {}
         }
     }
@@ -137,8 +148,13 @@ class PadEngine(private val prefs: Prefs, private val fb: Feedback, private val 
         var b = dpad
         for ((id, bit) in bits) if (held[id] == true || locked[id] == true) b = b or bit
         val (lx, ly) = axis("LS"); val (rx, ry) = axis("RS")
-        send(PadState(b, if (held["LT"] == true) 255 else 0, if (held["RT"] == true) 255 else 0, lx, ly, rx, ry))
+        val lt = if (held["LT"] == true) (255 * (trig["LT"] ?: 1f)).toInt() else 0
+        val rt = if (held["RT"] == true) (255 * (trig["RT"] ?: 1f)).toInt() else 0
+        send(PadState(b, lt, rt, (lx + steer * 32767).toInt().coerceIn(-32767, 32767), ly, rx, ry))
     }
+
+    /** Re-send state after something other than touch changed it (tilt). */
+    fun refresh() = push()
 
     fun releaseAll() { owner.clear(); held.clear(); locked.clear(); stick.clear(); dpad = 0; push() }
 }
@@ -192,6 +208,8 @@ fun DrawScope.drawEl(e: El, tm: TextMeasurer, eng: PadEngine?, alpha: Float, ps:
             val tl = Offset(c.x - s / 2, c.y - s * .2f); val sz = Size(s, s * .4f); val cr = CornerRadius(s * .12f)
             val fill = if (lk) C.accent else if (on) C.accent.copy(.35f) else C.surface
             drawRoundRect(fill.copy(fill.alpha * alpha), tl, sz, cr)
+            val lvl = eng?.trig?.get(e.id) ?: 0f
+            if (on && e.kind == Kind.TRIGGER && lvl < 1f) drawRoundRect(C.accent.copy(.55f), Offset(tl.x, tl.y + sz.height * (1 - lvl)), Size(sz.width, sz.height * lvl), cr)
             drawRoundRect((if (on || lk) C.accent else C.rim).copy(alpha), tl, sz, cr, style = Stroke(sw))
             val nm = if (ps) psText[e.id] ?: e.id else e.id
             label(tm, if (lk) "$nm  LOCK" else nm, c, s * .15f, if (lk) C.bg else C.text.copy(alpha))

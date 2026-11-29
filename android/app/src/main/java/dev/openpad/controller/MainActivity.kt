@@ -25,6 +25,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var fb: Feedback
     private lateinit var client: PadClient
     private var wifiLock: WifiManager.WifiLock? = null
+    private var player: AudioPlayer? = null
+    private var tilt: Tilt? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,7 +64,19 @@ class MainActivity : ComponentActivity() {
                         delay(1500)
                     }
                 }
-                fun go(h: String, p: Int, pin: Int) = client.connect(h, p, pin)
+                fun go(h: String, p: Int, pin: Int) {
+                    client.padType = prefs.padType
+                    client.connect(h, p, pin)
+                }
+                // Audio and tilt follow the connection and the settings.
+                val up = conn is Conn.Up
+                LaunchedEffect(up, screen) {
+                    client.wantAudio = prefs.audio && up
+                    if (up && prefs.audio) { if (player == null) player = AudioPlayer().also { p -> client.onAudio = p::push } }
+                    else { player?.release(); player = null; client.onAudio = { } }
+                    val t = tilt ?: Tilt(this@MainActivity, prefs, engine).also { tilt = it }
+                    if (up && prefs.gyro && screen == Screen.PLAY) t.start() else t.stop()
+                }
 
                 BackHandler(screen != Screen.CONNECT && screen != Screen.PLAY) { screen = if (screen == Screen.SETTINGS) settingsFrom else if (screen == Screen.EDITOR) Screen.LAYOUTS else Screen.CONNECT }
                 BackHandler(screen == Screen.PLAY) { /* back must not drop you out of a match; use the menu */ }
@@ -95,6 +109,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        player?.release(); tilt?.stop()
         client.close(); fb.stop(); fb.release2()
         if (wifiLock?.isHeld == true) wifiLock?.release()
         super.onDestroy()

@@ -11,16 +11,16 @@ You need: a Windows 10/11 PC, an Android 8+ phone (Play services needed for QR s
 
 Open https://github.com/Razin-developer/openpad/releases/latest and download:
 
-- `openpad-server.exe` (PC)
+- `openpad-gui.exe` (PC, window with QR code and player list), or `openpad-server.exe` (PC, console version)
 - `openpad.apk` (phone)
 
 No other runtime is needed on the PC.
 
 ## 3. Start the server on the PC
 
-1. Put `openpad-server.exe` in a folder, double-click it (or run it in PowerShell).
+1. Put `openpad-gui.exe` in a folder and double-click it. (Console fans: `openpad-server.exe` does the same in a terminal.)
 2. Windows asks about the firewall: tick **Private networks** (and Public if your Wi-Fi is set to Public) and press **Allow access**.
-3. A QR code and your PC address appear. Keep the window open.
+3. A QR code and your PC address appear. Keep it open while you play.
 
 If you missed the prompt, run once in an **admin** PowerShell:
 
@@ -36,7 +36,13 @@ netsh advfirewall firewall add rule name="OpenPad" dir=in action=allow protocol=
 
 The status pill at the top of the pad shows `P1 · 3 ms`. Open `joy.cpl` on the PC (Win+R) to see the controller.
 
-## 5. More players
+## 5. Optional features (on the phone: Settings)
+
+- **Pad type:** Xbox 360 or DualShock 4 (reconnect after changing).
+- **Analog triggers**, **Tilt steering**, **Game audio on phone**, haptics, rumble, dead zone.
+- **Layouts:** menu pill at the top of the pad, or Layouts on the connect screen. Xbox, PS5, Symmetric, or build your own.
+
+## 6. More players
 
 Each friend repeats step 4 with their own phone. Up to 4 players. Optional: start the server with `--pin 1234` and enter the PIN in the app.
 

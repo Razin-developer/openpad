@@ -4,6 +4,7 @@ use std::net::{SocketAddr, UdpSocket};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+#[derive(Clone)]
 pub struct Config {
     pub name: String,
     pub pin: u32,
@@ -22,11 +23,23 @@ struct Player {
     session: u32,
     name: String,
     pad: Box<dyn Pad>,
+    kind: PadKind,
+    audio: bool,
     last_seen: Instant,
     seq: Option<u16>,
     last: State,
     zeroed: bool,
     rtt_ms: u16,
+}
+
+/// Read-only view of a connected player, for the GUI and stats.
+pub struct PlayerInfo {
+    pub slot: usize,
+    pub name: String,
+    pub rtt_ms: u16,
+    pub kind: PadKind,
+    pub audio: bool,
+    pub ip: String,
 }
 
 pub struct Server {
@@ -47,6 +60,33 @@ fn rand32() -> u32 {
 }
 
 impl Server {
+    pub fn config(&self) -> &Config { &self.cfg }
+
+    pub fn players(&self) -> Vec<PlayerInfo> {
+        let slots = self.slots.lock().unwrap();
+        slots.iter().enumerate().filter_map(|(i, p)| p.as_ref().map(|p| PlayerInfo {
+            slot: i, name: p.name.clone(), rtt_ms: p.rtt_ms, kind: p.kind, audio: p.audio,
+            ip: p.shared.addr.lock().unwrap().ip().to_string(),
+        })).collect()
+    }
+
+    pub fn kick(&self, slot: usize) {
+        if let Some(p) = self.slots.lock().unwrap().get_mut(slot) {
+            if let Some(p) = p.as_ref() { println!("- {} was removed", p.name); }
+            *p = None;
+        }
+    }
+
+    /// Addresses of phones that asked for audio.
+    pub fn audio_targets(&self) -> Vec<SocketAddr> {
+        self.slots.lock().unwrap().iter().flatten().filter(|p| p.audio).map(|p| *p.shared.addr.lock().unwrap()).collect()
+    }
+
+    pub fn send_audio(&self, targets: &[SocketAddr], seq: u16, data: &[u8]) {
+        let bytes = Packet::Audio { seq, data: data.to_vec() }.encode();
+        for t in targets { let _ = self.sock.send_to(&bytes, *t); }
+    }
+
     pub fn new(sock: UdpSocket, backend: Box<dyn Backend>, cfg: Config) -> Arc<Server> {
         let slots = (0..cfg.max_players).map(|_| None).collect();
         Arc::new(Server { sock, backend, cfg, slots: Mutex::new(slots) })
@@ -107,7 +147,10 @@ impl Server {
             }
             match Packet::decode(b) {
                 Ok(Packet::State { session, seq, state }) => self.on_state(session, seq, state, from),
-                Ok(Packet::Hello { client_id, pin, name }) => self.on_hello(client_id, pin, name, from),
+                Ok(Packet::Hello { client_id, pin, name, pad }) => self.on_hello(client_id, pin, name, pad, from),
+                Ok(Packet::AudioReq { session, enable }) => {
+                    if let Some(p) = self.slots.lock().unwrap().iter_mut().flatten().find(|p| p.session == session) { p.audio = enable; }
+                }
                 Ok(Packet::Ping { session, timestamp, rtt_ms }) => {
                     if let Some(p) = self.slots.lock().unwrap().iter_mut().flatten().find(|p| p.session == session) {
                         p.last_seen = Instant::now();
@@ -164,12 +207,14 @@ impl Server {
         }
     }
 
-    fn on_hello(&self, client_id: u32, pin: u32, name: String, from: SocketAddr) {
+    fn on_hello(&self, client_id: u32, pin: u32, name: String, kind: PadKind, from: SocketAddr) {
         if self.cfg.pin != 0 && pin != self.cfg.pin {
             return self.welcome(JoinStatus::BadPin, 0, 0, from);
         }
         let mut slots = self.slots.lock().unwrap();
         // Same phone says hello again: keep its slot and session.
+        // Same phone asks for a different pad type: replace its pad.
+        if let Some(slot) = slots.iter_mut().find(|p| p.as_ref().is_some_and(|p| p.client_id == client_id && p.kind != kind)) { *slot = None; }
         let known = slots.iter_mut().enumerate().find(|(_, p)| p.as_ref().is_some_and(|p| p.client_id == client_id));
         if let Some((i, Some(p))) = known {
             *p.shared.addr.lock().unwrap() = from;
@@ -192,12 +237,12 @@ impl Server {
             }
             let _ =sock.send_to(&Packet::Rumble { large, small }.encode(), *sh.addr.lock().unwrap());
         });
-        match self.backend.create(rumble) {
+        match self.backend.create(kind, rumble) {
             Ok(pad) => {
                 let session = rand32();
-                println!("+ {} joined as Player {} ({})", name, i + 1, from.ip());
+                println!("+ {} joined as Player {} ({}, {:?})", name, i + 1, from.ip(), kind);
                 slots[i] = Some(Player {
-                    shared, client_id, session, name, pad, last_seen: Instant::now(),
+                    shared, client_id, session, name, pad, kind, audio: false, last_seen: Instant::now(),
                     seq: None, last: State::default(), zeroed: true, rtt_ms: 0,
                 });
                 drop(slots);

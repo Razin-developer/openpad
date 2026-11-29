@@ -82,6 +82,12 @@ class Prefs(ctx: Context) {
     var haptics get() = p.getBoolean("haptics", true); set(v) = p.edit().putBoolean("haptics", v).apply()
     var clicks get() = p.getBoolean("clicks", true); set(v) = p.edit().putBoolean("clicks", v).apply()
     var rumble get() = p.getBoolean("rumble", true); set(v) = p.edit().putBoolean("rumble", v).apply()
+    var analogTriggers get() = p.getBoolean("analog", false); set(v) = p.edit().putBoolean("analog", v).apply()
+    var gyro get() = p.getBoolean("gyro", false); set(v) = p.edit().putBoolean("gyro", v).apply()
+    var gyroRange get() = p.getFloat("gyroRange", 40f); set(v) = p.edit().putFloat("gyroRange", v).apply()
+    var gyroInvert get() = p.getBoolean("gyroInv", false); set(v) = p.edit().putBoolean("gyroInv", v).apply()
+    var padType get() = p.getInt("padType", 0); set(v) = p.edit().putInt("padType", v).apply()
+    var audio get() = p.getBoolean("audio", false); set(v) = p.edit().putBoolean("audio", v).apply()
     var floating get() = p.getBoolean("floating", false); set(v) = p.edit().putBoolean("floating", v).apply()
     var deadzone get() = p.getFloat("dz", .12f); set(v) = p.edit().putFloat("dz", v).apply()
     /** 1 = linear; >1 = softer near centre (finer aim). */

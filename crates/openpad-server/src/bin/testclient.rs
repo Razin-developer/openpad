@@ -13,7 +13,7 @@ fn main() {
     let sock = UdpSocket::bind("0.0.0.0:0").unwrap();
     sock.connect(&addr).unwrap();
     sock.set_read_timeout(Some(Duration::from_secs(2))).unwrap();
-    sock.send(&Packet::Hello { client_id, pin: 0, name }.encode()).unwrap();
+    sock.send(&Packet::Hello { client_id, pin: 0, name, pad: PadKind::Xbox360 }.encode()).unwrap();
     let mut buf = [0u8; MAX_PACKET];
     let session = loop {
         let n = sock.recv(&mut buf).expect("no reply from server");

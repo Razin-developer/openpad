@@ -208,6 +208,9 @@ fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     var name by remember { mutableStateOf(prefs.playerName) }
     var haptics by remember { mutableStateOf(prefs.haptics) }; var clicks by remember { mutableStateOf(prefs.clicks) }
     var rumble by remember { mutableStateOf(prefs.rumble) }; var floating by remember { mutableStateOf(prefs.floating) }
+    var analog by remember { mutableStateOf(prefs.analogTriggers) }; var gyro by remember { mutableStateOf(prefs.gyro) }
+    var gyroInv by remember { mutableStateOf(prefs.gyroInvert) }; var audio by remember { mutableStateOf(prefs.audio) }
+    var padType by remember { mutableIntStateOf(prefs.padType) }; var gr by remember { mutableFloatStateOf(prefs.gyroRange) }
     var dz by remember { mutableFloatStateOf(prefs.deadzone) }; var curve by remember { mutableFloatStateOf(prefs.curve) }; var op by remember { mutableFloatStateOf(prefs.opacity) }
     @Composable fun sw(t: String, d: String, v: Boolean, f: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) { Text(t, fontWeight = FontWeight.SemiBold); Text(d, color = C.muted, fontSize = 12.sp) }; Switch(v, f)
@@ -223,8 +226,22 @@ fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 sw("Haptic ticks", "Short buzz on every press", haptics) { haptics = it; prefs.haptics = it }
                 sw("Click sounds", "Tiny sound on press and release", clicks) { clicks = it; prefs.clicks = it }
                 sw("Game rumble", "Vibrate when the game rumbles", rumble) { rumble = it; prefs.rumble = it }
+                sw("Game audio on phone", "Stream PC sound to this phone (small delay)", audio) { audio = it; prefs.audio = it }
+                Text("Pad type (applies on next connect)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Xbox 360", "DualShock 4").forEachIndexed { i, t ->
+                        if (padType == i) Button({ }, shape = RoundedCornerShape(12.dp)) { Text(t) }
+                        else OutlinedButton({ padType = i; prefs.padType = i }, shape = RoundedCornerShape(12.dp)) { Text(t) }
+                    }
+                }
             }
             Column(Modifier.weight(1f)) {
+                sw("Analog triggers", "Touch the top of LT/RT lightly, slide down to pull harder", analog) { analog = it; prefs.analogTriggers = it }
+                sw("Tilt steering", "Turn the phone like a wheel (steers left stick X)", gyro) { gyro = it; prefs.gyro = it }
+                if (gyro) {
+                    sl("Tilt range (degrees for full lock)", gr, 15f..80f) { gr = it; prefs.gyroRange = it }
+                    sw("Invert tilt", "Flip steering direction", gyroInv) { gyroInv = it; prefs.gyroInvert = it }
+                }
                 sw("Floating sticks", "Stick appears where you touch", floating) { floating = it; prefs.floating = it }
                 sl("Stick dead zone", dz, 0f..0.4f) { dz = it; prefs.deadzone = it }
                 sl("Stick curve (higher = finer aim)", curve, 0.8f..2.5f) { curve = it; prefs.curve = it }
