@@ -7,7 +7,7 @@
 - **Both directions:** inputs go to the PC, and **game rumble comes back as phone vibration**.
 - **Full controller:** two analog sticks, A/B/X/Y, D-pad, LB/RB, LT/RT, Start/Back/Guide, L3/R3, all multitouch.
 - **Double-tap LB or RB to lock it** (hold sprint without holding your finger). Tap again to release.
-- **Custom layouts:** drag and resize every control, save named layouts, switch mid-game.
+- **Custom layouts:** drag and resize every control, save named layouts, switch mid-game. Built-in presets: Xbox, **PS5** (✕○□△, L1/R1/L2/R2, Create/Options) and Symmetric.
 - **Feel:** haptic ticks, click sounds, adjustable dead zone and stick curve, optional floating sticks.
 - **Zero setup on the network:** auto-discovery, QR code pairing, optional PIN. No internet, accounts or cloud.
 

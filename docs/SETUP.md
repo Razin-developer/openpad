@@ -45,8 +45,9 @@ Each friend repeats step 4 with their own phone. Up to 4 players. Optional: star
 | Problem | Fix |
 |---|---|
 | Phone can't find the PC | Firewall rule above. Set the PC's Wi-Fi network to **Private** (Settings → Network → Wi-Fi → your network). |
+| Phone and PC on the same router but no connection | The phone's Wi-Fi IP must start like the PC's (e.g. both `192.168.20.x`). Different prefix = different network (guest network or second router). Run `ping <phone-ip>` from the PC; if the phone is on the same network and still unreachable, the router has client isolation on. |
 | Still nothing on router Wi-Fi | Turn off **AP / client isolation** in the router (common on guest networks). |
-| No router, or router blocks it | Use Windows **Mobile Hotspot** on the PC and join the phones to it, or use one phone's hotspot. Internet is not needed. |
+| No router, or router blocks it | Use Windows **Mobile Hotspot** on the PC and join the phones to it, or use one phone's hotspot. Internet is not needed. Your router can have internet; OpenPad only needs the PC and phones on the same local network. |
 | "Is ViGEmBus installed?" | Reinstall the driver (step 1) and reboot. |
 | QR scan does nothing | Type the address shown in the server window instead. |
 | Laggy | Use 5 GHz Wi-Fi, PC on Ethernet. |

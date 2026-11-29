@@ -31,7 +31,7 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         prefs = Prefs(this); fb = Feedback(this, prefs)
-        client = PadClient(prefs.clientId, prefs.playerName).also { it.onRumble = fb::rumble }
+        client = PadClient(this, prefs.clientId, prefs.playerName).also { it.onRumble = fb::rumble }
         val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         wifiLock = wm.createWifiLock(if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else @Suppress("DEPRECATION") WifiManager.WIFI_MODE_FULL_HIGH_PERF, "openpad")
 

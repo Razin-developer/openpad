@@ -150,7 +150,7 @@ fun EditorScreen(start: Layout, prefs: Prefs, onDone: (saved: Layout?) -> Unit) 
             detectTapGestures { p ->
                 sel = els.minByOrNull { hypot(p.x - it.x * size.width, p.y - it.y * size.height) / (it.size * size.height) }?.id
             }
-        }) { PadCanvas(Layout(name, els), prefs, null, selected = sel ?: "") }
+        }) { PadCanvas(Layout(name, els, style = start.style), prefs, null, selected = sel ?: "") }
         val right = (cur?.x ?: 0f) < .5f
         Surface(
             Modifier.align(if (right) Alignment.CenterEnd else Alignment.CenterStart).padding(16.dp).width(290.dp).safeDrawingPadding(),
@@ -169,7 +169,7 @@ fun EditorScreen(start: Layout, prefs: Prefs, onDone: (saved: Layout?) -> Unit) 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton({ els = (Layout.BUILTIN.firstOrNull { it.name == start.name } ?: Layout.XBOX).els; sel = null }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Reset", fontSize = 13.sp) }
                     OutlinedButton({ onDone(null) }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Cancel", fontSize = 13.sp) }
-                    Button({ onDone(Layout(name.trim().ifBlank { "My layout" }.let { n -> if (Layout.BUILTIN.any { it.name == n }) "$n copy" else n }, els)) }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Save", fontSize = 13.sp) }
+                    Button({ onDone(Layout(style = start.style, name = name.trim().ifBlank { "My layout" }.let { n -> if (Layout.BUILTIN.any { it.name == n }) "$n copy" else n }, els = els)) }, Modifier.weight(1f), contentPadding = PaddingValues(4.dp)) { Text("Save", fontSize = 13.sp) }
                 }
             }
         }
@@ -182,7 +182,7 @@ fun LayoutsScreen(prefs: Prefs, onBack: () -> Unit, onEdit: (Layout) -> Unit) {
     val list = remember(tick) { prefs.layouts() }
     val active = remember(tick) { prefs.activeLayout }
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-        Header("LAYOUTS", onBack) { Button({ onEdit(prefs.layout(active).let { Layout("My layout", it.els) }) }) { Text("New from current") } }
+        Header("LAYOUTS", onBack) { Button({ onEdit(prefs.layout(active).let { Layout("My layout", it.els, style = it.style) }) }) { Text("New from current") } }
         LazyColumn(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(list, key = { it.name }) { l ->
                 Surface(Modifier.fillMaxWidth().clickable { prefs.activeLayout = l.name; tick++ }, color = C.surface, shape = RoundedCornerShape(16.dp),

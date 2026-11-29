@@ -32,15 +32,15 @@ data class El(val id: String, val x: Float, val y: Float, val size: Float, val v
 
 enum class Kind { STICK, DPAD, BUTTON, SHOULDER, TRIGGER }
 
-data class Layout(val name: String, val els: List<El>, val builtin: Boolean = false) {
-    fun toJson() = JSONObject().put("name", name).put("els", JSONArray(els.map {
+data class Layout(val name: String, val els: List<El>, val builtin: Boolean = false, val style: String = "xbox") {
+    fun toJson() = JSONObject().put("name", name).put("style", style).put("els", JSONArray(els.map {
         JSONObject().put("id", it.id).put("x", it.x.toDouble()).put("y", it.y.toDouble()).put("s", it.size.toDouble()).put("v", it.visible)
     }))
 
     companion object {
         fun fromJson(j: JSONObject): Layout {
             val a = j.getJSONArray("els")
-            return Layout(j.getString("name"), (0 until a.length()).map {
+            return Layout(j.getString("name"), style = j.optString("style", "xbox"), els = (0 until a.length()).map {
                 val o = a.getJSONObject(it)
                 El(o.getString("id"), o.getDouble("x").toFloat(), o.getDouble("y").toFloat(), o.getDouble("s").toFloat(), o.optBoolean("v", true))
             })
@@ -63,7 +63,15 @@ data class Layout(val name: String, val els: List<El>, val builtin: Boolean = fa
             El("L3", .27f, .60f, .09f), El("R3", .73f, .60f, .09f),
         ), builtin = true)
 
-        val BUILTIN = listOf(XBOX, MIRROR)
+        val PS5 = Layout("PS5", listOf(
+            El("LT", .10f, .10f, .30f), El("LB", .10f, .26f, .30f), El("RT", .90f, .10f, .30f), El("RB", .90f, .26f, .30f),
+            El("DPAD", .16f, .52f, .34f), El("LS", .36f, .80f, .40f), El("RS", .64f, .80f, .40f),
+            El("A", .88f, .72f, .17f), El("B", .935f, .56f, .17f), El("X", .825f, .56f, .17f), El("Y", .88f, .40f, .17f),
+            El("BACK", .38f, .30f, .10f), El("START", .62f, .30f, .10f), El("GUIDE", .50f, .44f, .11f),
+            El("L3", .27f, .62f, .09f), El("R3", .73f, .62f, .09f),
+        ), builtin = true, style = "ps")
+
+        val BUILTIN = listOf(XBOX, PS5, MIRROR)
     }
 }
 

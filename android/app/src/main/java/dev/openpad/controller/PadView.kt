@@ -148,7 +148,20 @@ private fun DrawScope.label(tm: TextMeasurer, text: String, c: Offset, px: Float
     drawText(r, topLeft = Offset(c.x - r.size.width / 2f, c.y - r.size.height / 2f))
 }
 
-fun DrawScope.drawEl(e: El, tm: TextMeasurer, eng: PadEngine?, alpha: Float) {
+private val psFace = mapOf("A" to Color(0xFF6C9BFF), "B" to Color(0xFFFF5C6C), "X" to Color(0xFFFF8FD0), "Y" to Color(0xFF3DDC97))
+private val psText = mapOf("BACK" to "CREATE", "START" to "OPTIONS", "GUIDE" to "PS", "LB" to "L1", "RB" to "R1", "LT" to "L2", "RT" to "R2")
+
+private fun DrawScope.psGlyph(id: String, c: Offset, r: Float, col: Color) {
+    val k = r * .42f; val st = Stroke((r * .12f).coerceAtLeast(2f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    when (id) {
+        "A" -> { drawLine(col, c - Offset(k, k), c + Offset(k, k), st.width, androidx.compose.ui.graphics.StrokeCap.Round); drawLine(col, c + Offset(-k, k), c + Offset(k, -k), st.width, androidx.compose.ui.graphics.StrokeCap.Round) }
+        "B" -> drawCircle(col, k * 1.1f, c, style = st)
+        "X" -> drawRect(col, c - Offset(k, k), Size(2 * k, 2 * k), style = st)
+        else -> drawPath(androidx.compose.ui.graphics.Path().apply { moveTo(c.x, c.y - k * 1.1f); lineTo(c.x + k * 1.1f, c.y + k * .8f); lineTo(c.x - k * 1.1f, c.y + k * .8f); close() }, col, style = st)
+    }
+}
+
+fun DrawScope.drawEl(e: El, tm: TextMeasurer, eng: PadEngine?, alpha: Float, ps: Boolean = false) {
     val c = Offset(e.x * size.width, e.y * size.height); val s = e.size * size.height; val r = s / 2
     val sw = (s * .025f).coerceAtLeast(1.5f)
     val on = eng?.held?.get(e.id) == true
@@ -180,15 +193,19 @@ fun DrawScope.drawEl(e: El, tm: TextMeasurer, eng: PadEngine?, alpha: Float) {
             val fill = if (lk) C.accent else if (on) C.accent.copy(.35f) else C.surface
             drawRoundRect(fill.copy(fill.alpha * alpha), tl, sz, cr)
             drawRoundRect((if (on || lk) C.accent else C.rim).copy(alpha), tl, sz, cr, style = Stroke(sw))
-            label(tm, if (lk) "${e.id}  LOCK" else e.id, c, s * .15f, if (lk) C.bg else C.text.copy(alpha))
+            val nm = if (ps) psText[e.id] ?: e.id else e.id
+            label(tm, if (lk) "$nm  LOCK" else nm, c, s * .15f, if (lk) C.bg else C.text.copy(alpha))
         }
         Kind.BUTTON -> {
-            val col = C.face[e.id]
+            val col = if (ps) psFace[e.id] else C.face[e.id]
             val ring = col ?: C.muted
             drawCircle(if (on) ring.copy(.9f * alpha) else C.surface.copy(alpha), r, c)
             drawCircle(ring.copy(alpha * if (col != null) .9f else .5f), r, c, style = Stroke(sw))
-            val txt = when (e.id) { "GUIDE" -> "◉"; else -> e.id }
-            label(tm, txt, c, if (e.id.length > 2) r * .5f else r * 1.0f, if (on) C.bg else (col ?: C.text).copy(alpha))
+            if (ps && col != null) psGlyph(e.id, c, r, if (on) C.bg else col.copy(alpha))
+            else {
+                val txt = if (ps) psText[e.id] ?: e.id else if (e.id == "GUIDE") "◉" else e.id
+                label(tm, txt, c, if (txt.length > 2) r * .42f else r * 1.0f, if (on) C.bg else (col ?: C.text).copy(alpha))
+            }
         }
     }
 }
@@ -200,7 +217,7 @@ fun PadCanvas(layout: Layout, prefs: Prefs, engine: PadEngine?, selected: String
     Canvas(modifier.pointerInputIf(engine)) {
         drawRect(C.bg)
         for (e in layout.els) if (e.visible || selected != null) {
-            drawEl(if (e.visible) e else e.copy(), tm, engine, if (e.visible) prefs.opacity else .25f)
+            drawEl(e, tm, engine, if (e.visible) prefs.opacity else .25f, layout.style == "ps")
             if (e.id == selected) {
                 val c = Offset(e.x * size.width, e.y * size.height); val s = e.size * size.height
                 val half = Offset(s * .5f + 8f, (if (e.kind == Kind.SHOULDER || e.kind == Kind.TRIGGER) s * .2f else s * .5f) + 8f)

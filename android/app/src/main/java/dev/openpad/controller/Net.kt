@@ -1,6 +1,8 @@
 package dev.openpad.controller
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.wifi.WifiManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,7 +60,14 @@ sealed interface Conn {
 
 class Found(val name: String, val host: String, val port: Int, val players: Int, val max: Int, val pin: Boolean)
 
-class PadClient(private val clientId: Int, private val playerName: String) {
+/** Wi-Fi network even if it has no internet, so Android does not route our packets over mobile data. */
+fun bindToWifi(ctx: Context, s: DatagramSocket) {
+    val cm = ctx.applicationContext.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+    cm.allNetworks.firstOrNull { cm.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true }
+        ?.let { runCatching { it.bindSocket(s) } }
+}
+
+class PadClient(private val ctx: Context, private val clientId: Int, private val playerName: String) {
     private val _conn = MutableStateFlow<Conn>(Conn.Idle)
     val conn: StateFlow<Conn> = _conn
 
@@ -80,7 +89,7 @@ class PadClient(private val clientId: Int, private val playerName: String) {
         close()
         _conn.value = Conn.Connecting
         val s = try {
-            DatagramSocket().also { it.connect(InetSocketAddress(host, port)); it.soTimeout = 200; it.trafficClass = 0x10 }
+            DatagramSocket().also { bindToWifi(ctx, it); it.connect(InetSocketAddress(host, port)); it.soTimeout = 200; it.trafficClass = 0x10 }
         } catch (e: Exception) { _conn.value = Conn.Failed("Can't reach $host"); return }
         sock = s; running = true; session = 0; seq = 0; rtt = 0
         lastRx = now()
@@ -167,6 +176,7 @@ fun discover(ctx: Context, ms: Int = 1500): List<Found> {
         val bcast = (dhcp.ipAddress and dhcp.netmask) or dhcp.netmask.inv()
         val bytes = ByteArray(4) { (bcast shr (8 * it) and 0xFF).toByte() }
         DatagramSocket().use { s ->
+            bindToWifi(ctx, s)
             s.broadcast = true; s.soTimeout = 150
             val msg = Proto.packet(Proto.DISCOVER, 8)
             val end = System.currentTimeMillis() + ms
