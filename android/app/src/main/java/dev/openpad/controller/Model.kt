@@ -49,26 +49,26 @@ data class Layout(val name: String, val els: List<El>, val builtin: Boolean = fa
         // Proportions assume a ~2.2:1 phone screen.
         val XBOX = Layout("Xbox", listOf(
             El("LT", .10f, .10f, .30f), El("LB", .10f, .26f, .30f), El("RT", .90f, .10f, .30f), El("RB", .90f, .26f, .30f),
-            El("LS", .15f, .60f, .42f), El("DPAD", .34f, .82f, .30f), El("RS", .66f, .82f, .42f),
+            El("LS", .15f, .56f, .40f), El("DPAD", .34f, .76f, .28f), El("RS", .66f, .74f, .40f),
             El("A", .88f, .72f, .17f), El("B", .935f, .56f, .17f), El("X", .825f, .56f, .17f), El("Y", .88f, .40f, .17f),
             El("BACK", .42f, .40f, .10f), El("START", .58f, .40f, .10f), El("GUIDE", .50f, .24f, .11f),
-            El("L3", .30f, .46f, .09f), El("R3", .76f, .56f, .09f),
+            El("L3", .30f, .42f, .09f), El("R3", .74f, .50f, .09f),
         ), builtin = true)
 
         val MIRROR = Layout("Symmetric", listOf(
             El("LT", .10f, .10f, .30f), El("LB", .10f, .26f, .30f), El("RT", .90f, .10f, .30f), El("RB", .90f, .26f, .30f),
-            El("DPAD", .16f, .58f, .36f), El("LS", .36f, .80f, .40f), El("RS", .64f, .80f, .40f),
+            El("DPAD", .16f, .56f, .34f), El("LS", .36f, .74f, .40f), El("RS", .64f, .74f, .40f),
             El("A", .88f, .72f, .17f), El("B", .935f, .56f, .17f), El("X", .825f, .56f, .17f), El("Y", .88f, .40f, .17f),
             El("BACK", .43f, .38f, .10f), El("START", .57f, .38f, .10f), El("GUIDE", .50f, .22f, .11f),
-            El("L3", .27f, .60f, .09f), El("R3", .73f, .60f, .09f),
+            El("L3", .27f, .56f, .09f), El("R3", .73f, .56f, .09f),
         ), builtin = true)
 
         val PS5 = Layout("PS5", listOf(
             El("LT", .10f, .10f, .30f), El("LB", .10f, .26f, .30f), El("RT", .90f, .10f, .30f), El("RB", .90f, .26f, .30f),
-            El("DPAD", .16f, .52f, .34f), El("LS", .36f, .80f, .40f), El("RS", .64f, .80f, .40f),
+            El("DPAD", .16f, .52f, .34f), El("LS", .36f, .74f, .40f), El("RS", .64f, .74f, .40f),
             El("A", .88f, .72f, .17f), El("B", .935f, .56f, .17f), El("X", .825f, .56f, .17f), El("Y", .88f, .40f, .17f),
             El("BACK", .38f, .30f, .10f), El("START", .62f, .30f, .10f), El("GUIDE", .50f, .44f, .11f),
-            El("L3", .27f, .62f, .09f), El("R3", .73f, .62f, .09f),
+            El("L3", .27f, .56f, .09f), El("R3", .73f, .56f, .09f),
         ), builtin = true, style = "ps")
 
         val BUILTIN = listOf(XBOX, PS5, MIRROR)

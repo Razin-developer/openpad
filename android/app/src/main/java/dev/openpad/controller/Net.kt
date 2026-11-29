@@ -88,14 +88,17 @@ class PadClient(private val ctx: Context, private val clientId: Int, private val
     fun connect(host: String, port: Int, pin: Int) {
         close()
         _conn.value = Conn.Connecting
-        val s = try {
-            DatagramSocket().also { bindToWifi(ctx, it); it.connect(InetSocketAddress(host, port)); it.soTimeout = 200; it.trafficClass = 0x10 }
-        } catch (e: Exception) { _conn.value = Conn.Failed("Can't reach $host"); return }
-        sock = s; running = true; session = 0; seq = 0; rtt = 0
-        lastRx = now()
-        val started = now()
-        Thread({ recvLoop(s) }, "openpad-rx").start()
-        Thread({ sendLoop(s, pin, started) }, "openpad-tx").start()
+        // Socket setup (DNS for host names, binding to Wi-Fi) must stay off the UI thread.
+        Thread({
+            val s = try {
+                DatagramSocket().also { bindToWifi(ctx, it); it.soTimeout = 200; runCatching { it.trafficClass = 0x10 }; it.connect(InetSocketAddress(host, port)) }
+            } catch (e: Exception) { _conn.value = Conn.Failed("Can't reach $host (${e.javaClass.simpleName}: ${e.message})"); return@Thread }
+            sock = s; running = true; session = 0; seq = 0; rtt = 0
+            lastRx = now()
+            val started = now()
+            Thread({ recvLoop(s) }, "openpad-rx").start()
+            sendLoop(s, pin, started)
+        }, "openpad-tx").start()
     }
 
     fun update(s: PadState) { state = s; synchronized(lock) { lock.notify() } }

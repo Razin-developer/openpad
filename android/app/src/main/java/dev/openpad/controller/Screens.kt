@@ -51,26 +51,27 @@ fun ConnectScreen(
     var host by remember { mutableStateOf(prefs.host) }
     var pin by remember { mutableStateOf("") }
     Row(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).fillMaxHeight()) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("OPENPAD", fontSize = 44.sp, fontWeight = FontWeight.Black, letterSpacing = 4.sp)
             Text("Your phone, a real controller.", color = C.muted, fontSize = 15.sp)
             Spacer(Modifier.height(8.dp))
             Button(onClick = onScan, Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(14.dp)) {
                 Text("Scan QR from the PC", fontWeight = FontWeight.Bold)
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(host, { host = it }, Modifier.weight(1f), singleLine = true, label = { Text("PC address") },
                     placeholder = { Text("192.168.1.5") }, shape = RoundedCornerShape(12.dp))
-                OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, Modifier.width(96.dp), singleLine = true, label = { Text("PIN") },
+                OutlinedTextField(pin, { pin = it.filter(Char::isDigit).take(8) }, Modifier.width(76.dp), singleLine = true, label = { Text("PIN") },
                     shape = RoundedCornerShape(12.dp))
+                OutlinedButton(
+                    onClick = { val (h, p) = parseHost(host); prefs.host = host; onConnect(h, p, pin.toIntOrNull() ?: 0) },
+                    Modifier.height(56.dp), enabled = host.isNotBlank() && conn !is Conn.Connecting, shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, C.accent), contentPadding = PaddingValues(horizontal = 14.dp),
+                ) { Text(if (conn is Conn.Connecting) "…" else "Connect", color = C.accent) }
             }
-            OutlinedButton(
-                onClick = { val (h, p) = parseHost(host); prefs.host = host; onConnect(h, p, pin.toIntOrNull() ?: 0) },
-                Modifier.fillMaxWidth().height(48.dp), enabled = host.isNotBlank() && conn !is Conn.Connecting, shape = RoundedCornerShape(14.dp),
-                border = BorderStroke(1.dp, C.rim),
-            ) { Text(if (conn is Conn.Connecting) "Connecting…" else "Connect") }
             if (conn is Conn.Failed) Text(conn.reason, color = C.danger, fontSize = 13.sp)
-            Spacer(Modifier.weight(1f))
+        }
             Row { TextButton(onClick = onLayouts) { Text("Layouts", color = C.muted) }; TextButton(onClick = onSettings) { Text("Settings", color = C.muted) } }
         }
         Column(Modifier.weight(1.15f).fillMaxHeight()) {
