@@ -1,0 +1,16 @@
+[workspace]
+resolver = "2"
+members = ["crates/openpad-protocol", "crates/openpad-server"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/Razin-developer/openpad"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

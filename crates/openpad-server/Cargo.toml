@@ -1,0 +1,23 @@
+[package]
+name = "openpad-server"
+description = "OpenPad PC server: turns phones into virtual Xbox 360 controllers"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+openpad-protocol = { path = "../openpad-protocol" }
+qrcode = { version = "0.14", default-features = false }
+local-ip-address = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+vigem-client = { version = "0.1.4", features = ["unstable_xtarget_notification"] }
+
+[[bin]]
+name = "openpad-server"
+path = "src/main.rs"
+
+[[bin]]
+name = "openpad-testclient"
+path = "src/bin/testclient.rs"
