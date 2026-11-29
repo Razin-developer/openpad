@@ -5,14 +5,8 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
-import android.util.Log
 import android.view.Surface
 import android.view.WindowManager
-import java.util.concurrent.ArrayBlockingQueue
-import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import kotlin.math.atan2
 
@@ -53,45 +47,4 @@ class Tilt(private val ctx: Context, private val prefs: Prefs, private val engin
     }
 
     override fun onAccuracyChanged(s: Sensor?, a: Int) {}
-}
-
-/** Plays the PC's game audio. Keeps the buffer short so it stays close to real time. */
-class AudioPlayer {
-    private val q = ArrayBlockingQueue<ByteArray>(64)
-    @Volatile private var running = true
-    private val track: AudioTrack
-
-    init {
-        val fmt = AudioFormat.Builder().setSampleRate(48000).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_STEREO).build()
-        val min = AudioTrack.getMinBufferSize(48000, AudioFormat.CHANNEL_OUT_STEREO, AudioFormat.ENCODING_PCM_16BIT)
-        track = AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-            .setAudioFormat(fmt).setBufferSizeInBytes(maxOf(min, 960 * 6)).setTransferMode(AudioTrack.MODE_STREAM)
-            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY).build()
-        track.play()
-        Thread({
-            var frames = 0L
-            var last = System.currentTimeMillis()
-            while (running) {
-                val c = q.poll(100, TimeUnit.MILLISECONDS) ?: continue
-                track.write(c, 0, c.size)
-                frames += c.size / 4
-                if (System.currentTimeMillis() - last > 1000) {
-                    last = System.currentTimeMillis()
-                    Log.i("OpenPadAudio", "frames=$frames")
-                }
-            }
-        }, "openpad-audio").start()
-    }
-
-    fun push(d: ByteArray) {
-        while (q.size > 12) q.poll() // more than ~60 ms behind: drop old audio instead of lagging
-        q.offer(d)
-    }
-
-    fun release() {
-        running = false
-        runCatching { track.stop(); track.release() }
-    }
 }

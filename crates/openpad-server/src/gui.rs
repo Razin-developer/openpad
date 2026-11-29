@@ -2,7 +2,7 @@
 //! OpenPad server window: QR code, address, live player list.
 use eframe::egui::{self, Color32, RichText, Vec2};
 use openpad_protocol::{PadKind, DEFAULT_PORT, MAX_PLAYERS};
-use openpad_server::{audio, connect_url, local_ip, make_backend, server};
+use openpad_server::{connect_url, local_ip, make_backend, server};
 use std::net::UdpSocket;
 use std::sync::Arc;
 
@@ -38,7 +38,6 @@ impl App {
                 .map_err(|e| format!("Cannot bind UDP port {}: {e}. Is another OpenPad server running?", cfg.port))?;
             let srv = server::Server::new(sock, b, cfg);
             srv.spawn_reaper();
-            audio::spawn(srv.clone());
             let s = srv.clone();
             std::thread::spawn(move || s.run());
             Ok(srv)
@@ -98,8 +97,7 @@ impl eframe::App for App {
                     ui.label(RichText::new(format!("P{}", p.slot + 1)).color(MINT).monospace().strong());
                     ui.label(RichText::new(&p.name).strong());
                     let kind = if p.kind == PadKind::DualShock4 { "DualShock 4" } else { "Xbox 360" };
-                    let audio = if p.audio { "  ·  audio" } else { "" };
-                    ui.label(RichText::new(format!("{}  ·  {} ms  ·  {kind}{audio}", p.ip, p.rtt_ms)).color(MUTED).small());
+                    ui.label(RichText::new(format!("{}  ·  {} ms  ·  {kind}", p.ip, p.rtt_ms)).color(MUTED).small());
                     if ui.small_button("Remove").clicked() {
                         if let Some(s) = &self.srv {
                             s.kick(p.slot);

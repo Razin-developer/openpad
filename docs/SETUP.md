@@ -39,7 +39,7 @@ The status pill at the top of the pad shows `P1 · 3 ms`. Open `joy.cpl` on the 
 ## 5. Optional features (on the phone: Settings)
 
 - **Pad type:** Xbox 360 or DualShock 4 (reconnect after changing).
-- **Analog triggers**, **Tilt steering**, **Game audio on phone**, haptics, rumble, dead zone.
+- **Analog triggers**, **Tilt steering**, haptics, rumble, dead zone.
 - **Layouts:** menu pill at the top of the pad, or Layouts on the connect screen. Xbox, PS5, Symmetric, or build your own.
 
 ## 6. More players

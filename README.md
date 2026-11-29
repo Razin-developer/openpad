@@ -17,7 +17,6 @@
 | **Analog triggers** | Touch near the top of LT/RT for a light pull, slide down for a hard pull |
 | **Tilt steering** | Turn the phone like a wheel to steer (left stick X). Range and direction adjustable |
 | **Rumble** | Game vibration comes back to the phone (Xbox pad). Haptic ticks and click sounds on press |
-| **Game audio** | Optionally stream the PC's sound to each phone |
 | **Layouts** | Built-in **Xbox**, **PS5** and **Symmetric** layouts. Drag, resize and hide any control and save your own named layouts, per phone |
 | **Easy pairing** | QR code, auto-discovery, or type the address. No internet, accounts or cloud needed |
 | **Server window** | `openpad-gui.exe` shows the QR code, address and live player list (ping, pad type) |
@@ -32,6 +31,8 @@
 
 Step-by-step guide for a brand-new PC, with troubleshooting: **[docs/SETUP.md](docs/SETUP.md)**.
 
+Playing eFootball with two phones: **[docs/EFOOTBALL.md](docs/EFOOTBALL.md)**.
+
 If phones cannot connect, allow inbound UDP 26760:
 
 ```powershell
@@ -42,12 +43,12 @@ Internet is **not** needed. The PC and phones only have to be on the same local 
 
 ## Settings on the phone
 
-Pad type (Xbox 360 or DualShock 4, applies on next connect), haptics, click sounds, game rumble, game audio, analog triggers, tilt steering, floating sticks, stick dead zone and curve, control opacity.
+Pad type (Xbox 360 or DualShock 4, applies on next connect), haptics, click sounds, game rumble, analog triggers, tilt steering, floating sticks, stick dead zone and curve, control opacity.
 
 ## Server options
 
 ```
-openpad-server [--port N] [--pin 1234] [--name NAME] [--players 1-4] [--stats] [--no-qr] [--qr-invert] [--no-audio] [--dry-run]
+openpad-server [--port N] [--pin 1234] [--name NAME] [--players 1-4] [--stats] [--no-qr] [--qr-invert] [--dry-run]
 openpad-gui    [--pin 1234] [--dry-run]
 ```
 
@@ -58,13 +59,12 @@ openpad-gui    [--pin 1234] [--dry-run]
 ```
 phone (Kotlin/Compose) ──UDP, 22-byte full-state packets, ≥60/s──▶ openpad-server (Rust) ──ViGEm──▶ virtual pad ──▶ game
         ▲                                                                  │
-        └──────── rumble packets, optional 48 kHz audio chunks ◀───────────┘
+        └─────────────────────── rumble packets ◀──────────────────────────┘
 ```
 
 - Every input packet carries the **complete** state, so a lost packet never leaves a button stuck.
 - Sequence numbers drop late packets. A silent phone is zeroed after 1 s and unplugged after 8 s.
 - Plain `std` UDP on a dedicated thread, no async runtime in the input path.
-- Audio is captured with WASAPI loopback and sent as raw 48 kHz stereo (about 1.5 Mbit/s per phone); the phone keeps a short buffer.
 
 Protocol spec: [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
@@ -83,12 +83,12 @@ Needs Rust, JDK 17+, and the Android SDK (platform 35).
 - Windows PC only (needs ViGEmBus). Android only (iOS is not built).
 - Four pads maximum (Windows XInput limit).
 - DualShock 4 mode has no rumble yet (the driver crate lacks it), and no touchpad or gyro output.
-- Game audio is raw PCM with a small delay; it is meant for convenience, not lip-sync critical play. Surround audio is downmixed to the front two channels.
+- Game and controller-speaker audio are not sent to the phone: virtual pads carry rumble only, and game sound stays on the PC.
 - ViGEmBus is retired upstream. It still works; a maintained backend is on the roadmap.
 
 ## Roadmap
 
-Linux (uinput) backend, a maintained virtual-pad driver, DualShock 4 rumble and gyro, Opus audio, iOS.
+Linux (uinput) backend, a maintained virtual-pad driver, DualShock 4 rumble and gyro, iOS.
 
 ## Notes
 

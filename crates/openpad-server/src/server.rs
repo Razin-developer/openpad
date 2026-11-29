@@ -24,7 +24,6 @@ struct Player {
     name: String,
     pad: Box<dyn Pad>,
     kind: PadKind,
-    audio: bool,
     last_seen: Instant,
     seq: Option<u16>,
     last: State,
@@ -38,7 +37,6 @@ pub struct PlayerInfo {
     pub name: String,
     pub rtt_ms: u16,
     pub kind: PadKind,
-    pub audio: bool,
     pub ip: String,
 }
 
@@ -65,7 +63,7 @@ impl Server {
     pub fn players(&self) -> Vec<PlayerInfo> {
         let slots = self.slots.lock().unwrap();
         slots.iter().enumerate().filter_map(|(i, p)| p.as_ref().map(|p| PlayerInfo {
-            slot: i, name: p.name.clone(), rtt_ms: p.rtt_ms, kind: p.kind, audio: p.audio,
+            slot: i, name: p.name.clone(), rtt_ms: p.rtt_ms, kind: p.kind,
             ip: p.shared.addr.lock().unwrap().ip().to_string(),
         })).collect()
     }
@@ -75,16 +73,6 @@ impl Server {
             if let Some(p) = p.as_ref() { println!("- {} was removed", p.name); }
             *p = None;
         }
-    }
-
-    /// Addresses of phones that asked for audio.
-    pub fn audio_targets(&self) -> Vec<SocketAddr> {
-        self.slots.lock().unwrap().iter().flatten().filter(|p| p.audio).map(|p| *p.shared.addr.lock().unwrap()).collect()
-    }
-
-    pub fn send_audio(&self, targets: &[SocketAddr], seq: u16, data: &[u8]) {
-        let bytes = Packet::Audio { seq, data: data.to_vec() }.encode();
-        for t in targets { let _ = self.sock.send_to(&bytes, *t); }
     }
 
     pub fn new(sock: UdpSocket, backend: Box<dyn Backend>, cfg: Config) -> Arc<Server> {
@@ -148,9 +136,6 @@ impl Server {
             match Packet::decode(b) {
                 Ok(Packet::State { session, seq, state }) => self.on_state(session, seq, state, from),
                 Ok(Packet::Hello { client_id, pin, name, pad }) => self.on_hello(client_id, pin, name, pad, from),
-                Ok(Packet::AudioReq { session, enable }) => {
-                    if let Some(p) = self.slots.lock().unwrap().iter_mut().flatten().find(|p| p.session == session) { p.audio = enable; }
-                }
                 Ok(Packet::Ping { session, timestamp, rtt_ms }) => {
                     if let Some(p) = self.slots.lock().unwrap().iter_mut().flatten().find(|p| p.session == session) {
                         p.last_seen = Instant::now();
@@ -242,7 +227,7 @@ impl Server {
                 let session = rand32();
                 println!("+ {} joined as Player {} ({}, {:?})", name, i + 1, from.ip(), kind);
                 slots[i] = Some(Player {
-                    shared, client_id, session, name, pad, kind, audio: false, last_seen: Instant::now(),
+                    shared, client_id, session, name, pad, kind, last_seen: Instant::now(),
                     seq: None, last: State::default(), zeroed: true, rtt_ms: 0,
                 });
                 drop(slots);

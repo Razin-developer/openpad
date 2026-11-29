@@ -18,7 +18,6 @@ object Proto {
     const val PORT = 26760
     const val VERSION = 1
     const val HELLO = 1; const val WELCOME = 2; const val STATE = 3; const val RUMBLE = 4
-    const val AUDIOREQ = 10; const val AUDIO = 11
     const val PING = 5; const val PONG = 6; const val BYE = 7; const val DISCOVER = 8; const val ANNOUNCE = 9
 
     fun packet(kind: Int, cap: Int = 32, body: ByteBuffer.() -> Unit = {}): ByteArray {
@@ -74,11 +73,9 @@ class PadClient(private val ctx: Context, private val clientId: Int, private val
 
     /** Called on the receive thread with (large, small) motor strength 0..255. */
     @Volatile var onRumble: (Int, Int) -> Unit = { _, _ -> }
-    /** 48 kHz s16 stereo PCM from the PC. */
-    @Volatile var onAudio: (ByteArray) -> Unit = { }
     /** 0 = Xbox 360, 1 = DualShock 4. Read when connecting. */
     @Volatile var padType = 0
-    @Volatile var wantAudio = false
+
 
     private var sock: DatagramSocket? = null
     private val lock = Object()
@@ -145,7 +142,6 @@ class PadClient(private val ctx: Context, private val clientId: Int, private val
                 }))
                 if (t - lastPing > 500) {
                     lastPing = t
-                    s.send(pk(Proto.packet(Proto.AUDIOREQ, 12) { putInt(session); put(if (wantAudio) 1 else 0) }))
                     s.send(pk(Proto.packet(Proto.PING, 16) { putInt(session); putInt(t.toInt()); putShort(rtt.toShort()) }))
                 }
                 val stale = t - lastRx > 2500
@@ -156,7 +152,7 @@ class PadClient(private val ctx: Context, private val clientId: Int, private val
     }
 
     private fun recvLoop(s: DatagramSocket) {
-        val buf = ByteArray(1100)
+        val buf = ByteArray(128)
         while (running) {
             val p = DatagramPacket(buf, buf.size)
             try { s.receive(p) } catch (_: java.net.SocketTimeoutException) { continue } catch (_: Exception) { if (running) continue else break }
@@ -172,7 +168,6 @@ class PadClient(private val ctx: Context, private val clientId: Int, private val
                     else { running = false; _conn.value = Conn.Failed(when (status) { 1 -> "Wrong PIN"; 2 -> "Server is full"; 3 -> "App/server version mismatch"; else -> "Virtual pad failed. Is ViGEmBus installed?" }) }
                 }
                 Proto.PONG -> rtt = (now().toInt() - b.int).coerceIn(0, 999)
-                Proto.AUDIO -> onAudio(buf.copyOfRange(6, p.length))
                 Proto.RUMBLE -> onRumble(b.get().toInt() and 0xFF, b.get().toInt() and 0xFF)
             }
         }

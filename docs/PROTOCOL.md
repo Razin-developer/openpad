@@ -1,6 +1,6 @@
 # OpenPad protocol v1
 
-UDP, little-endian. Default server port **26760**. Max packet 1024 bytes.
+UDP, little-endian. Default server port **26760**. Max packet 128 bytes.
 
 Header (4 bytes): `'O' 'P'`, version (`1`), kind.
 
@@ -14,8 +14,6 @@ Header (4 bytes): `'O' 'P'`, version (`1`), kind.
 | 6 | Pong | server → phone | `timestamp u32` (echo) |
 | 7 | Bye | phone → server | `session u32` |
 | 8 | Discover | phone → broadcast | (none) |
-| 10 | AudioReq | phone → server | `session u32, enable u8` (repeat about every 500 ms while wanted) |
-| 11 | Audio | server → phone | `seq u16, 960 bytes` = 240 frames of 48 kHz s16le stereo (5 ms) |
 | 9 | Announce | server → phone | `port u16, players u8, max u8, pin_required u8, server_name` |
 
 Welcome `status`: 0 ok, 1 bad PIN, 2 full, 3 version mismatch, 4 driver error.
@@ -30,6 +28,5 @@ Buttons use the XInput bit layout: Up 0x1, Down 0x2, Left 0x4, Right 0x8, Start 
 - **Timeouts:** no packet for 1 s → inputs zeroed. 8 s → slot freed. The phone treats 2.5 s without any packet as stale and re-sends Hello.
 - **Rumble:** sent on change, and repeated every 250 ms while non-zero. The phone vibrates for 700 ms per packet, so a lost stop packet self-heals.
 - **Pad type:** a Hello with a different `pad` than the phone's existing slot replaces that pad.
-- **Audio:** the server captures the default output device (WASAPI loopback) and sends Audio to every phone with audio enabled. The phone keeps about 60 ms buffered and drops older audio.
 - **Discovery:** the phone broadcasts Discover to the subnet broadcast address on the server port; the server answers with a unicast Announce.
 - **QR / link format:** `openpad://<ip>:<port>[?pin=<n>]`.

@@ -1,8 +1,8 @@
 use openpad_protocol::{DEFAULT_PORT, MAX_PLAYERS};
-use openpad_server::{audio, connect_url, local_ip, make_backend, server};
+use openpad_server::{connect_url, local_ip, make_backend, server};
 use std::net::UdpSocket;
 
-const HELP: &str = "openpad-server [--port N] [--pin 1234] [--name NAME] [--players 1-4] [--stats] [--no-qr] [--qr-invert] [--no-audio] [--dry-run]\n(For the window version run openpad-gui.exe.)";
+const HELP: &str = "openpad-server [--port N] [--pin 1234] [--name NAME] [--players 1-4] [--stats] [--no-qr] [--qr-invert] [--dry-run]\n(For the window version run openpad-gui.exe.)";
 
 fn main() {
     let mut a = std::env::args().skip(1);
@@ -12,13 +12,12 @@ fn main() {
         max_players: MAX_PLAYERS,
         port: DEFAULT_PORT,
     };
-    let (mut stats, mut qr, mut invert, mut dry, mut aud) = (false, true, false, false, true);
+    let (mut stats, mut qr, mut invert, mut dry) = (false, true, false, false);
     while let Some(k) = a.next() {
         match k.as_str() {
             "--stats" => stats = true,
             "--no-qr" => qr = false,
             "--qr-invert" => invert = true,
-            "--no-audio" => aud = false,
             "--dry-run" => dry = true,
             "--port" | "--pin" | "--name" | "--players" => {
                 let Some(v) = a.next() else { return println!("{k} needs a value\n{HELP}") };
@@ -60,9 +59,6 @@ fn main() {
     srv.spawn_reaper();
     if stats {
         srv.spawn_stats();
-    }
-    if aud {
-        audio::spawn(srv.clone());
     }
     srv.run();
 }

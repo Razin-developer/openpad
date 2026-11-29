@@ -209,7 +209,7 @@ fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     var haptics by remember { mutableStateOf(prefs.haptics) }; var clicks by remember { mutableStateOf(prefs.clicks) }
     var rumble by remember { mutableStateOf(prefs.rumble) }; var floating by remember { mutableStateOf(prefs.floating) }
     var analog by remember { mutableStateOf(prefs.analogTriggers) }; var gyro by remember { mutableStateOf(prefs.gyro) }
-    var gyroInv by remember { mutableStateOf(prefs.gyroInvert) }; var audio by remember { mutableStateOf(prefs.audio) }
+    var gyroInv by remember { mutableStateOf(prefs.gyroInvert) }
     var padType by remember { mutableIntStateOf(prefs.padType) }; var gr by remember { mutableFloatStateOf(prefs.gyroRange) }
     var dz by remember { mutableFloatStateOf(prefs.deadzone) }; var curve by remember { mutableFloatStateOf(prefs.curve) }; var op by remember { mutableFloatStateOf(prefs.opacity) }
     @Composable fun sw(t: String, d: String, v: Boolean, f: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -226,7 +226,6 @@ fun SettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 sw("Haptic ticks", "Short buzz on every press", haptics) { haptics = it; prefs.haptics = it }
                 sw("Click sounds", "Tiny sound on press and release", clicks) { clicks = it; prefs.clicks = it }
                 sw("Game rumble", "Vibrate when the game rumbles", rumble) { rumble = it; prefs.rumble = it }
-                sw("Game audio on phone", "Stream PC sound to this phone (small delay)", audio) { audio = it; prefs.audio = it }
                 Text("Pad type (applies on next connect)", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Xbox 360", "DualShock 4").forEachIndexed { i, t ->
